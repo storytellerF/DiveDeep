@@ -1,14 +1,29 @@
 # 开发
 
+## 模块与源码
+
+- [androidApp](androidApp) 包含 Android 应用及其屏幕翻译集成。
+- [desktopApp](desktopApp) 和 [iosApp](iosApp/iosApp) 分别提供 JVM 和 iOS 应用入口。SwiftUI 代码放在 iOS 应用入口目录。
+- [shared](shared/src) 面向 Android、iOS 和 JVM。跨平台代码放在 [commonMain](shared/src/commonMain/kotlin)，调用平台 API 的 Kotlin 代码放在相应的 [androidMain](shared/src/androidMain/kotlin)、[iosMain](shared/src/iosMain/kotlin) 或 [jvmMain](shared/src/jvmMain/kotlin)。
+- 共享 `commonMain` 使用 Room/SQLite 缓存翻译。当前 Gradle 构建未包含 `webApp`，共享模块也未启用 JS/Wasm 目标。
+
 ## Android SDK
 
 构建前安装 Android SDK Platform 37.1（`platforms;android-37.1`）并接受 SDK 许可证。Android 应用、共享库和测试夹具使用 API 37、minor API level 1，因为更新的 Compose Android 依赖需要此版本。主要和次要 compile SDK 版本配置于 `gradle/libs.versions.toml`，target 与 minimum SDK 版本独立设置。
 
-构建使用 AGP 9.4.1、Gradle 9.8.2 和 compile SDK 37.1。保持这些版本兼容，不要压制不受支持 compile SDK 的警告。
+AGP 与 Gradle 的当前版本分别见[版本目录](gradle/libs.versions.toml)和 [Gradle Wrapper 配置](gradle/wrapper/gradle-wrapper.properties)。保持二者与 compile SDK 兼容，不要压制不受支持 compile SDK 的警告。
+
+## 运行应用
+
+从仓库根目录使用 Gradle Wrapper。Gradle daemon 使用 JDK 21，具体工具链见 [Gradle daemon 配置](gradle/gradle-daemon-jvm.properties)。Windows PowerShell 使用 `./gradlew.bat`，下文的 Bash 示例使用 `./gradlew`。
+
+- Android 用 `./gradlew :androidApp:assembleDebug` 生成 `androidApp/build/outputs/apk/debug/` 下的 APK。在已获取设备锁的设备或模拟器上，可用 `./gradlew :androidApp:installDebug` 安装，再打开带 **DEBUG** 标记的应用。
+- 桌面用 `./gradlew :desktopApp:run` 启动 JVM 应用，或用 `./gradlew :desktopApp:hotRun --auto` 启用 [Compose Hot Reload](https://github.com/JetBrains/compose-hot-reload#use-compose-hot-reload)。
+- iOS 在 macOS 上用 Xcode 打开 [iosApp.xcodeproj](iosApp/iosApp.xcodeproj)，选择目标设备或模拟器后运行。
 
 ## 验证
 
-在仓库根目录运行 Android/Kotlin 基线：
+在仓库根目录运行 Android/Kotlin 基线。它涵盖 Detekt、JVM 测试、Android 宿主测试，以及 Debug 应用、instrumentation APK 和夹具的编译。
 
 ```sh
 ./gradlew detekt :shared:jvmTest :shared:testAndroidHostTest :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest :androidTestFixture:assembleDebug --no-daemon
@@ -44,7 +59,7 @@ Kotlin/JUnit + UIAutomator 管理各用例基线、LLMD 授权和跨应用断言
 
 安装或执行任何设备测试前，先获取环境的共享设备租约。整个运行及恢复都需处于租约内。锁辅助程序属于环境，不在此内置或重新实现。宿主工作默认 1200 秒，另有 120 秒清理预算，每次命令树关闭检查最多 10 秒；租约应超过该界限，清理未经确认时不得释放或复用设备。
 
-无需模型的检查：
+#### 无需模型的检查
 
 ```sh
 python -m unittest discover -s test/e2e/unit -p 'test_*.py' -v
@@ -53,6 +68,8 @@ ANDROID_SERIAL="$DEVICE" ./gradlew :androidApp:connectedDebugAndroidTest \
 ```
 
 宿主测试使用有状态设备边界和真实原生子进程，不声称覆盖真实设备或模型。断言未知读取不允许写入、其他服务保持完整、前提失败停止回滚、恢复不完整时保留备份，以及恢复前停止子进程和孙进程，包括创建新会话的后代。新进程测试在认领、测试执行、回滚和释放期间强制退出，再由新宿主发现并继续恢复，也在副作用前后注入故障。CI 在 Windows 和 Ubuntu 运行这些检查。
+
+#### 真实 LLMD 套件
 
 真实套件需要 Python 3.10+、JDK 和 Android SDK。解锁已租用设备。安装带 `com.storytellerf.llmd.action.BIND_IPC` 的 LLMD，导入 `gemma-4-E2B-it.litertlm` 并选中，开启 LLMD 服务并等待 Ready。仅有磁盘模型文件不代表就绪。
 
@@ -97,6 +114,8 @@ python scripts/android_e2e.py --device "$DEVICE" --llmd-variant debug --suite di
 
 宿主设置设备端运行标记，提供匹配的 `hostRunId`、`realLlmd=true`、`llmdVariant` 和 class/filter instrumentation 参数。没有匹配宿主归属时，用例拒绝直接调用。用例结束时禁用 DiveDeep 并停止夹具，不恢复运行前快照；该责任仅属于 instrumentation 及其原生命令树停止后的宿主。
 
+#### 恢复与报告
+
 恢复按顺序验证：只禁用 DiveDeep 服务，确认其应用和夹具已停止，恢复私有偏好，恢复原始 secure settings，验证，再删除备份和运行标记。失败停止依赖写入。读取错误抛出异常，只有成功的显式探测才能证明不存在。Windows 使用 Job Object，Linux 使用专用子进程 subreaper，接管孤儿后代（含 Gradle 脱离的 single-use daemon），回收完整命令树后才确认关闭。宿主退出关闭控制管道并启动后代清理。监督器退出未经确认时，阻止设备恢复。其他宿主平台在启动命令前失败，需要等效进程作用域适配器。
 
 二进制偏好副本保留在设备上。Base64 恢复副本和带类型日志保存在稳定的私有注册目录，绝不放入报告树。这些文件可能包含已保存 API 密钥。默认目录 Windows 为 `%LOCALAPPDATA%/DiveDeep/e2e/runs`，Linux 为 `${XDG_STATE_HOME:-~/.local/state}/DiveDeep/e2e/runs`，按设备序列号哈希和 run ID 索引。可用 `--state-dir` 或 `E2E_STATE_DIR` 覆盖，继续恢复时使用同一目录。宿主在修改设备前通过初始报告和 stdout 发布恢复路径。日志原子替换，并在对应副作用前刷盘。
@@ -134,7 +153,7 @@ Windows 和 Linux 无法运行该任务。在这些宿主上任务禁用不代�
 
 ### Gradle 弃用诊断
 
-使用 `--warning-mode all` 查看各条警告。添加 `-Dorg.gradle.deprecation.trace=true` 可包含调用位置（PowerShell 中为该参数加引号）。当前依赖剩余警告来自插件内部：
+使用 `--warning-mode all` 查看各条警告。添加 `-Dorg.gradle.deprecation.trace=true` 可包含调用位置（PowerShell 中为该参数加引号）。以当前构建的调用栈为准。此前的插件内部警告可按以下调用位置辨认。
 
 | 警告 | 弃用调用栈中的来源 |
 | --- | --- |
@@ -142,4 +161,4 @@ Windows 和 Linux 无法运行该任务。在这些宿主上任务禁用不代�
 | `KotlinNativeBundleArtifactsTypes` 枚举属性（Gradle 10） | Kotlin Gradle plugin 2.4.21，`KotlinNativeBundleArtifactFormat.kt` |
 | `Configuration.setVisible`（Gradle 11） | AGP 9.4.1、Detekt 2.0.0-alpha.6 和 KSP 2.3.12 的配置创建 |
 
-Kotlin 警告中从 KGP 2.0 升级的通用建议不适用，本项目已使用 2.4.21。采用 Gradle 10/11 前，这些插件调用仍需兼容的上游版本。不要隐藏警告，也不在项目脚本修改插件内部实现。AGP 从 9.2.1 升级到 9.4.1 后，先前 Project 依赖记法警告已不再出现。
+对照[版本目录](gradle/libs.versions.toml)判断插件升级建议是否适用。升级 Gradle 前，确认调用栈中涉及的插件版本已兼容。不要隐藏警告，也不在项目脚本修改插件内部实现。
