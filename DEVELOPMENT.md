@@ -17,7 +17,7 @@ AGP 与 Gradle 的当前版本分别见[版本目录](gradle/libs.versions.toml)
 
 从仓库根目录使用 Gradle Wrapper。Gradle daemon 使用 JDK 21，具体工具链见 [Gradle daemon 配置](gradle/gradle-daemon-jvm.properties)。Windows PowerShell 使用 `./gradlew.bat`，下文的 Bash 示例使用 `./gradlew`。
 
-- Android 用 `./gradlew :androidApp:assembleDebug` 生成 `androidApp/build/outputs/apk/debug/` 下的 APK。在已获取设备锁的设备或模拟器上，可用 `./gradlew :androidApp:installDebug` 安装，再打开带 **DEBUG** 标记的应用。
+- Android 用 `./gradlew :androidApp:assembleDebug` 生成 `androidApp/build/outputs/apk/debug/` 下的 APK。在用于本次测试的设备或模拟器上，可用 `./gradlew :androidApp:installDebug` 安装，再打开带 **DEBUG** 标记的应用。
 - 桌面用 `./gradlew :desktopApp:run` 启动 JVM 应用，或用 `./gradlew :desktopApp:hotRun --auto` 启用 [Compose Hot Reload](https://github.com/JetBrains/compose-hot-reload#use-compose-hot-reload)。
 - iOS 在 macOS 上用 Xcode 打开 [iosApp.xcodeproj](iosApp/iosApp.xcodeproj)，选择目标设备或模拟器后运行。
 
@@ -43,7 +43,7 @@ AGP 与 Gradle 的当前版本分别见[版本目录](gradle/libs.versions.toml)
 ./gradlew :androidApp:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.storyteller_f.divedeep.SettingsApiKeyTest --no-daemon
 ```
 
-共享设备运行此命令前先获取共享设备锁。这些测试渲染隔离的设置页面，不调用 llmd IPC。
+同一设备上请串行运行这些测试。这些测试渲染隔离的设置页面，不调用 llmd IPC。
 
 `AndroidSecureSettingsTest` 覆盖原生设置读取失败、保留其他无障碍服务，以及读取回验失败时拒绝确认删除。还会在设备上直接查询提供方而不写入 secure settings；失败场景使用注入 cursor 和记录命令的 sink。
 
@@ -57,7 +57,7 @@ Windows/Linux 宿主运行器 `scripts/android_e2e.py` 管理完整运行：APK 
 
 Kotlin/JUnit + UIAutomator 管理各用例基线、LLMD 授权和跨应用断言，不需要 Appium 服务器或会话，也不需要 npm 依赖。原 npm 授权和切换辅助程序由原生 JUnit 测试替代。设置控件测试覆盖明确启用和禁用转换，以及各 Release/Daily/Debug 目标的 Local IPC 后端保存。真实 LLMD 用例通过 `RealLlmdIntegration` 排除在普通 instrumentation 发现之外。
 
-安装或执行任何设备测试前，先获取环境的共享设备租约。整个运行及恢复都需处于租约内。锁辅助程序属于环境，不在此内置或重新实现。宿主工作默认 1200 秒，另有 120 秒清理预算，每次命令树关闭检查最多 10 秒；租约应超过该界限，清理未经确认时不得释放或复用设备。
+本次运行独占所选设备，从安装持续到清理与恢复完成。宿主工作默认 1200 秒，另有 120 秒清理预算。每次命令树关闭检查最多 10 秒。确认清理完成后再复用设备。
 
 #### 无需模型的检查
 
@@ -104,7 +104,7 @@ Android 向 `TranslationRefreshController` 注入内置 ML Kit 语言识别器�
 
 替换页面或停止时取消旧 job，无需等待其后端；代次检查拒绝迟到帧和失败。共享测试包含忽略取消的后端。IPC 绑定同时管理待连接和待响应 deferred：断连、binding death、目标变化和关闭使待响应失败，调用方取消则移除其回调。`LlmdIpcLifecycleTest` 无需模型测试这些连接边界，与真实 IPC 测试保持独立。
 
-真实提供方死亡回归应持有外部设备租约，使用已加载且就绪的模型运行独立套件：
+真实提供方死亡回归使用已加载且就绪的模型，在本次测试专用的设备上运行独立套件。
 
 ```bash
 python scripts/android_e2e.py --device "$DEVICE" --llmd-variant debug --suite disconnect
@@ -120,7 +120,7 @@ python scripts/android_e2e.py --device "$DEVICE" --llmd-variant debug --suite di
 
 二进制偏好副本保留在设备上。Base64 恢复副本和带类型日志保存在稳定的私有注册目录，绝不放入报告树。这些文件可能包含已保存 API 密钥。默认目录 Windows 为 `%LOCALAPPDATA%/DiveDeep/e2e/runs`，Linux 为 `${XDG_STATE_HOME:-~/.local/state}/DiveDeep/e2e/runs`，按设备序列号哈希和 run ID 索引。可用 `--state-dir` 或 `E2E_STATE_DIR` 覆盖，继续恢复时使用同一目录。宿主在修改设备前通过初始报告和 stdout 发布恢复路径。日志原子替换，并在对应副作用前刷盘。
 
-回滚失败时，以 `needs-recovery` 状态退出（退出码 2），保留标记并打印私有日志路径。存在未解决标记或本地日志时拒绝新运行。设备重连后，获取租约并通过设备运行标记发现待恢复日志。若标记发布或移除被中断，则使用唯一待处理本地日志：
+回滚失败时，以 `needs-recovery` 状态退出（退出码 2），保留标记并打印私有日志路径。存在未解决标记或本地日志时拒绝新运行。设备重连后，确认没有其他任务使用该设备，再通过设备运行标记发现待恢复日志。若标记发布或移除被中断，则使用唯一待处理本地日志：
 
 ```sh
 python scripts/android_e2e.py --device "$DEVICE" --recover
