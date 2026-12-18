@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,9 +31,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
+private fun connectionFieldColors() = OutlinedTextFieldDefaults.colors(
+    disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+)
+
+@Composable
 internal fun TranslationSettings(
     draft: TranslationSettingsDraft,
-    authorizationMessage: String,
+    authorizationMessage: SettingsFeedback?,
     onSaveConfig: (TranslationConfig) -> Unit,
     onAuthorizeLlmd: (LlmdTarget) -> Unit,
 ) {
@@ -86,6 +95,7 @@ internal fun TranslationSettings(
         item {
             OutlinedSecureTextField(
                 state = draft.apiKey,
+                colors = connectionFieldColors(),
                 enabled = draft.backend == TranslationBackend.OpenAiHttp,
                 label = { Text("API Key") },
                 textObfuscationMode = TextObfuscationMode.Hidden,
@@ -102,18 +112,18 @@ internal fun TranslationSettings(
 @Composable
 private fun SaveConfigButton(
     draft: TranslationSettingsDraft,
-    authorizationMessage: String,
+    authorizationMessage: SettingsFeedback?,
     onSaveConfig: (TranslationConfig) -> Unit,
 ) {
     Column {
         Button(onClick = { onSaveConfig(draft.toConfig()) }, modifier = Modifier.fillMaxWidth()) {
             Text("保存翻译配置", modifier = Modifier.padding(vertical = 6.dp))
         }
-        if (draft.backend == TranslationBackend.OpenAiHttp && authorizationMessage.isNotBlank()) {
+        if (draft.backend == TranslationBackend.OpenAiHttp && authorizationMessage != null) {
             Text(
-                authorizationMessage,
+                authorizationMessage.text,
                 Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = if (authorizationMessage.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -148,7 +158,7 @@ private fun MockTranslationToggle(draft: TranslationSettingsDraft) {
 }
 
 @Composable
-private fun LlmdSettings(draft: TranslationSettingsDraft, authorizationMessage: String, onAuthorize: () -> Unit) {
+private fun LlmdSettings(draft: TranslationSettingsDraft, authorizationMessage: SettingsFeedback?, onAuthorize: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("llmd 版本", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         LlmdTarget.entries.forEach { target ->
@@ -161,12 +171,12 @@ private fun LlmdSettings(draft: TranslationSettingsDraft, authorizationMessage: 
         OutlinedButton(onClick = onAuthorize, modifier = Modifier.fillMaxWidth()) {
             Text("授权 llmd ${draft.llmdTarget.displayName}")
         }
-        if (authorizationMessage.isNotBlank()) {
+        if (authorizationMessage != null) {
             Text(
-                authorizationMessage,
+                authorizationMessage.text,
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = if (authorizationMessage.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -191,6 +201,7 @@ private fun BackendOption(selected: Boolean, title: String, onClick: () -> Unit,
 private fun TranslationTextField(value: String, onValueChange: (String) -> Unit, label: String, enabled: Boolean = true) {
     OutlinedTextField(
         value = value,
+        colors = connectionFieldColors(),
         onValueChange = onValueChange,
         enabled = enabled,
         label = { Text(label) },

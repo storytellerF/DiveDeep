@@ -69,6 +69,33 @@ ANDROID_SERIAL="$DEVICE" ./gradlew :androidApp:connectedDebugAndroidTest \
 
 宿主测试使用有状态设备边界和真实原生子进程，不声称覆盖真实设备或模型。断言未知读取不允许写入、其他服务保持完整、前提失败停止回滚、恢复不完整时保留备份，以及恢复前停止子进程和孙进程，包括创建新会话的后代。新进程测试在认领、测试执行、回滚和释放期间强制退出，再由新宿主发现并继续恢复，也在副作用前后注入故障。CI 在 Windows 和 Ubuntu 运行这些检查。
 
+#### LLMD 模拟协议检查
+
+缺少真实应用时，可在独占、已解锁、仅有用户 0 的空白测试设备上单独运行。先在宿主记录应用、权限和主题基线，确认无待恢复事务。按 LLMD Android 应用的构建配置、清单和 `@string/app_name`，替身采用 Release 包名 `com.storytellerf.llmd` 和名称 `llmd`。只有 Debug 测试 APK，标记为 `testOnly`，版本名为 `divedeep-mock`。正式应用不依赖该模块。
+
+```sh
+./gradlew :llmdMock:assembleDebug :androidApp:assembleDebug :androidApp:assembleDebugAndroidTest --no-daemon
+adb -s "$DEVICE" shell pm list users
+adb -s "$DEVICE" shell pm list packages -3 -u
+adb -s "$DEVICE" shell pm list packages -u com.storytellerf.llmd
+adb -s "$DEVICE" shell pm list packages -u com.storyteller_f.divedeep
+```
+
+确认查询成功且三个包列表均为空才可继续。发现已有应用、保留包（包括 Release、Daily、Debug）或状态不明时停止，禁止更新、卸载或替换。不要使用 Gradle 安装任务。逐条执行，`-R` 禁止替换，每次成功后记录包名及已安装 APK 的路径和摘要，失败立即进入清理。
+
+```sh
+adb -s "$DEVICE" install -R -t apps/llmd-mock/build/outputs/apk/debug/llmdMock-debug.apk
+adb -s "$DEVICE" install -R -t androidApp/build/outputs/apk/debug/androidApp-debug.apk
+adb -s "$DEVICE" install -R -t androidApp/build/outputs/apk/androidTest/debug/androidApp-debug-androidTest.apk
+adb -s "$DEVICE" shell am instrument -w -e llmdMock true \
+  -e class com.storyteller_f.divedeep.LlmdMockProtocolTest \
+  com.storyteller_f.divedeep.debug.test/androidx.test.runner.AndroidJUnitRunner
+```
+
+无论成败，在租约内按安装逆序对本轮成功安装且经 `pm path` 和 `sha256sum` 核实仍与本轮 APK 一致的包逐个执行 `adb -s "$DEVICE" uninstall "$PACKAGE"`。重复安装前查询，核对原应用、权限和主题。归属不明或恢复失败时保留记录与备份，停止复用。
+
+普通测试未传 `llmdMock=true` 时跳过。用例先检查测试标记和版本，再通过 DiveDeep 的显式绑定和共享 AIDL 验证健康、模型列表、单条文本翻译及回调解析。替身只为 `mock-model` 提供固定模拟结果，不授权、不加载模型、不执行推理。不得用于真实套件或计作真实翻译通过。
+
 #### 真实 LLMD 套件
 
 真实套件需要 Python 3.10+、JDK 和 Android SDK。解锁已租用设备。安装带 `com.storytellerf.llmd.action.BIND_IPC` 的 LLMD，导入 `gemma-4-E2B-it.litertlm` 并选中，开启 LLMD 服务并等待 Ready。仅有磁盘模型文件不代表就绪。

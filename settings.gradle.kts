@@ -38,3 +38,6 @@ include(":desktopApp")
 include(":shared")
 
 project(":androidTestFixture").projectDir = file("apps/android-test-fixture/app")
+
+include(":llmdMock")
+project(":llmdMock").projectDir = file("apps/llmd-mock")

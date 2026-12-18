@@ -94,6 +94,11 @@ class LlmdIpcTranslationService(
         }
     }
 
+    internal suspend fun listModels(): String =
+        requestIpc(configProvider().llmdTarget) { remote, callback ->
+            remote.listModelsAsync(callback)
+        }
+
     private suspend fun requestChatCompletion(target: LlmdTarget, requestJson: String): String =
         requestIpc(target) { remote, callback ->
             remote.chatCompletionAsync(requestJson, callback)

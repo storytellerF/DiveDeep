@@ -1,6 +1,7 @@
 package com.storyteller_f.divedeep
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,19 +34,42 @@ import androidx.compose.ui.unit.dp
 
 private enum class SettingsPage { Home, Translation, Apps }
 
-private val DiveDeepColors = lightColorScheme(
-    primary = Color(0xFF007D85),
-    onPrimary = Color.White,
+internal val LightSettingsColors = lightColorScheme(
+    primary = Color(0xFF00666C),
+    onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFE4F4F4),
-    onPrimaryContainer = Color(0xFF006A70),
+    onPrimaryContainer = Color(0xFF00565B),
     background = Color(0xFFFFFEFC),
     onBackground = Color(0xFF091438),
     surface = Color(0xFFFFFEFC),
     onSurface = Color(0xFF091438),
     surfaceVariant = Color(0xFFF1F5F6),
-    onSurfaceVariant = Color(0xFF697386),
-    outline = Color(0xFF737F8B),
-    outlineVariant = Color(0xFFE5E9ED),
+    onSurfaceVariant = Color(0xFF536173),
+    outline = Color(0xFF687887),
+    outlineVariant = Color(0xFFDCE4E8),
+    error = Color(0xFFB3261E),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B),
+)
+
+internal val DarkSettingsColors = darkColorScheme(
+    primary = Color(0xFF78DBDC),
+    onPrimary = Color(0xFF003638),
+    primaryContainer = Color(0xFF004F53),
+    onPrimaryContainer = Color(0xFFA4F0F0),
+    background = Color(0xFF101A1E),
+    onBackground = Color(0xFFE7F1F2),
+    surface = Color(0xFF101A1E),
+    onSurface = Color(0xFFE7F1F2),
+    surfaceVariant = Color(0xFF203035),
+    onSurfaceVariant = Color(0xFFB7C7CC),
+    outline = Color(0xFF91A5AD),
+    outlineVariant = Color(0xFF3D5057),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
 )
 
 @Composable
@@ -53,7 +78,7 @@ internal fun DiveDeepSettingsScreen(
     config: TranslationConfig,
     blockedPackages: Set<String>,
     appEntries: List<AppEntry>,
-    llmdAuthorizationMessage: String,
+    llmdAuthorizationMessage: SettingsFeedback?,
     onToggle: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onSaveConfig: (TranslationConfig) -> Unit,
@@ -65,7 +90,7 @@ internal fun DiveDeepSettingsScreen(
     val draft = remember(config) { TranslationSettingsDraft(config) }
     BackHandler(enabled = page != SettingsPage.Home) { page = SettingsPage.Home }
 
-    MaterialTheme(colorScheme = DiveDeepColors) {
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) DarkSettingsColors else LightSettingsColors) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
@@ -113,6 +138,8 @@ private fun SettingsPageHeader(title: String, onBack: () -> Unit) {
     }
 }
 
+internal data class SettingsFeedback(val text: String, val isError: Boolean = false)
+
 internal data class AppEntry(val label: String, val packageName: String)
 
 @Preview(widthDp = 390, heightDp = 844, showBackground = true)
@@ -123,7 +150,7 @@ private fun DiveDeepSettingsPreview() {
         config = TranslationConfig(),
         blockedPackages = emptySet(),
         appEntries = emptyList(),
-        llmdAuthorizationMessage = "",
+        llmdAuthorizationMessage = null,
         onToggle = {},
         onOpenAccessibilitySettings = {},
         onSaveConfig = {},

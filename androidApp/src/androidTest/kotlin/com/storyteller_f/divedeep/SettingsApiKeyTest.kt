@@ -102,7 +102,7 @@ private fun Settings(config: TranslationConfig, onSave: (TranslationConfig) -> U
         config = config,
         blockedPackages = emptySet(),
         appEntries = emptyList(),
-        llmdAuthorizationMessage = "",
+        llmdAuthorizationMessage = null,
         onToggle = {},
         onOpenAccessibilitySettings = {},
         onSaveConfig = onSave,

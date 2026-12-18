@@ -2,6 +2,7 @@ package com.storyteller_f.divedeep
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -21,7 +22,7 @@ class MainActivity : ComponentActivity() {
     private var translationConfig by mutableStateOf(TranslationConfig())
     private var blockedPackages by mutableStateOf<Set<String>>(emptySet())
     private var appEntries by mutableStateOf<List<AppEntry>>(emptyList())
-    private var llmdAuthorizationMessage by mutableStateOf("")
+    private var llmdAuthorizationMessage by mutableStateOf<SettingsFeedback?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -48,17 +49,20 @@ class MainActivity : ComponentActivity() {
                 onSaveConfig = { config ->
                     lifecycleScope.launch {
                         if (config.backend == TranslationBackend.LocalLlmdIpc && !isLlmdAuthorized(config)) {
-                            llmdAuthorizationMessage =
-                                "请先在 llmd ${config.llmdTarget.displayName} 中授权 DiveDeep"
+                            llmdAuthorizationMessage = SettingsFeedback(
+                                "请先在 llmd ${config.llmdTarget.displayName} 中授权 DiveDeep",
+                                isError = true,
+                            )
                             openLlmdAuthorization(config.llmdTarget)
                             return@launch
                         }
                         DiveDeepState.setTranslationConfig(this@MainActivity, config)
-                        llmdAuthorizationMessage = if (config.backend == TranslationBackend.LocalLlmdIpc) {
+                        val message = if (config.backend == TranslationBackend.LocalLlmdIpc) {
                             "已保存 llmd ${config.llmdTarget.displayName} 配置"
                         } else {
                             "已保存 API 配置"
                         }
+                        llmdAuthorizationMessage = SettingsFeedback(message)
                     }
                 },
                 onAuthorizeLlmd = { target ->
@@ -71,6 +75,12 @@ class MainActivity : ComponentActivity() {
                 },
             )
         }
+    }
+
+    // Handle night mode in place so the unsaved API key stays in memory only.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
     }
 
     override fun onResume() {
@@ -97,7 +107,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            llmdAuthorizationMessage = "未安装支持授权的 llmd ${target.displayName}"
+            llmdAuthorizationMessage = SettingsFeedback("未安装支持授权的 llmd ${target.displayName}", isError = true)
         }
     }
 
