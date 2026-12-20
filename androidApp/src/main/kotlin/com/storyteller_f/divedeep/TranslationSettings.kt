@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -105,7 +103,6 @@ internal fun TranslationSettings(
         item {
             SaveConfigButton(draft, authorizationMessage, onSaveConfig)
         }
-        item { MockTranslationToggle(draft) }
     }
 }
 
@@ -126,33 +123,6 @@ private fun SaveConfigButton(
                 color = if (authorizationMessage.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
             )
-        }
-    }
-}
-
-@Composable
-private fun MockTranslationToggle(draft: TranslationSettingsDraft) {
-    Column {
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Text(
-            "开发调试",
-            Modifier.padding(top = 16.dp),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(
-            Modifier.fillMaxWidth().toggleable(
-                value = draft.useMockTranslation,
-                role = Role.Checkbox,
-                onValueChange = { draft.useMockTranslation = it },
-            ).padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = draft.useMockTranslation, onCheckedChange = null)
-            Column(Modifier.weight(1f)) {
-                Text("使用 Mock 翻译", style = MaterialTheme.typography.bodyMedium)
-                SupportingText("仅用于调试，不会生成真实译文；修改后需保存。")
-            }
         }
     }
 }

@@ -14,7 +14,6 @@ internal class TranslationSettingsDraft(config: TranslationConfig) {
     var apiBaseUrl by mutableStateOf(config.apiBaseUrl)
     var model by mutableStateOf(config.model)
     val apiKey = TextFieldState(config.apiKey)
-    var useMockTranslation by mutableStateOf(config.useMockTranslation)
 
     fun toConfig() = TranslationConfig(
         backend = backend,
@@ -22,6 +21,5 @@ internal class TranslationSettingsDraft(config: TranslationConfig) {
         apiBaseUrl = apiBaseUrl.trim(),
         model = model.trim(),
         apiKey = apiKey.text.toString().trim(),
-        useMockTranslation = useMockTranslation,
     )
 }

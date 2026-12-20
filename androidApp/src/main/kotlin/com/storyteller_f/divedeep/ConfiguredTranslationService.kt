@@ -27,7 +27,6 @@ class ConfiguredTranslationService(
     private val cachingService = CachingTranslationService(
         delegate = backendService,
         cache = RoomTranslationCache(translationCacheDatabase.translationCacheDao()),
-        cacheEnabled = { !configProvider().useMockTranslation },
     )
 
     override suspend fun translate(request: TranslationRequest): List<TranslationItem> =

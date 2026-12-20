@@ -18,7 +18,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Model-free connection ownership checks; real cross-app IPC remains in OverlayLlmdIntegrationTest. */
+/** Model-free connection ownership checks. */
 class LlmdIpcLifecycleTest {
     @Test
     fun disconnectionFailsEveryInFlightRequestPromptly() = assertPendingCallsFail { context, _ ->
