@@ -26,7 +26,7 @@ class LlmdMockProtocolTest {
         assertTrue(app.uid != context.applicationInfo.uid)
 
         val client = LlmdIpcTranslationService(context) {
-            TranslationConfig(llmdTarget = target, model = "mock-model", useMockTranslation = false)
+            TranslationConfig(llmdTarget = target, model = "mock-model")
         }
         try {
             runBlocking {

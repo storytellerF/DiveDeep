@@ -1,6 +1,5 @@
 package com.storyteller_f.divedeep
 
-import com.storyteller_f.divedeep.shared.MockTranslationService
 import com.storyteller_f.divedeep.shared.TranslationItem
 import com.storyteller_f.divedeep.shared.TranslationRequest
 import com.storyteller_f.divedeep.shared.TranslationService
@@ -15,7 +14,6 @@ import org.json.JSONObject
 class OpenAiTranslationService(
     private val configProvider: () -> TranslationConfig,
 ) : TranslationService {
-    private val mockTranslationService = MockTranslationService()
     private val client = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)
         .readTimeout(180, TimeUnit.SECONDS)
@@ -26,10 +24,6 @@ class OpenAiTranslationService(
         if (request.items.isEmpty()) return emptyList()
 
         val config = configProvider()
-        if (config.useMockTranslation) {
-            return mockTranslationService.translate(request)
-        }
-
         val content = OpenAiTranslationProtocol.extractContent(requestTranslations(config, request))
         val translatedTexts = OpenAiTranslationProtocol.parseTranslations(content, request.items.size)
         return OpenAiTranslationProtocol.toTranslationItems(request, translatedTexts)

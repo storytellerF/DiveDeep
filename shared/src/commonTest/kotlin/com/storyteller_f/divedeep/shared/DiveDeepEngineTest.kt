@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 
 class DiveDeepEngineTest {
     @Test
-    fun refreshFiltersEmptyNodesAndRendersMockTranslations() = runTest {
+    fun refreshFiltersEmptyNodesAndRendersTranslations() = runTest {
         val rendered = mutableListOf<TranslationFrame>()
         val engine = DiveDeepEngine(
             captureDriver = ContentCaptureDriver {
@@ -16,7 +16,7 @@ class DiveDeepEngineTest {
                     ScreenTextNode("hidden", "隐藏", TextBounds(0, 100, 100, 140), visible = false),
                 )
             },
-            translationService = MockTranslationService(),
+            translationService = TranslationService(::translateItems),
             overlayRenderer = object : OverlayRenderer {
                 override fun render(frame: TranslationFrame) {
                     rendered += frame
@@ -30,7 +30,7 @@ class DiveDeepEngineTest {
         val frame = engine.refresh()
 
         assertEquals(1, frame.items.size)
-        assertEquals("[English] 开始测试", frame.items.single().translatedText)
+        assertEquals("translated:开始测试", frame.items.single().translatedText)
         assertEquals(emptyList(), rendered.first().items)
         assertEquals(listOf("开始测试"), rendered.first().nodes.map { it.text })
         assertEquals(frame, rendered.last())
@@ -58,7 +58,7 @@ class DiveDeepEngineTest {
                     ),
                 )
             },
-            translationService = MockTranslationService(),
+            translationService = TranslationService(::translateItems),
             overlayRenderer = object : OverlayRenderer {
                 override fun render(frame: TranslationFrame) = Unit
                 override fun clear() = Unit
@@ -69,7 +69,7 @@ class DiveDeepEngineTest {
         val frame = engine.refresh()
 
         assertEquals(
-            listOf("[English] 第一项", "[English] 第二项", "[English] 第三项"),
+            listOf("translated:第一项", "translated:第二项", "translated:第三项"),
             frame.items.map { it.translatedText },
         )
     }
@@ -88,14 +88,7 @@ class DiveDeepEngineTest {
             },
             translationService = TranslationService { request ->
                 requestSizes += request.items.size
-                request.items.map { node ->
-                    TranslationItem(
-                        nodeId = node.id,
-                        sourceText = node.text,
-                        translatedText = "translated:${node.text}",
-                        bounds = node.bounds,
-                    )
-                }
+                translateItems(request)
             },
             overlayRenderer = object : OverlayRenderer {
                 override fun render(frame: TranslationFrame) {
@@ -126,16 +119,7 @@ class DiveDeepEngineTest {
                     ScreenTextNode("body", "正文", TextBounds(0, 50, 100, 90)),
                 )
             },
-            translationService = TranslationService { request ->
-                request.items.map { node ->
-                    TranslationItem(
-                        nodeId = node.id,
-                        sourceText = node.text,
-                        translatedText = "translated:${node.text}",
-                        bounds = node.bounds,
-                    )
-                }
-            },
+            translationService = TranslationService(::translateItems),
             overlayRenderer = object : OverlayRenderer {
                 override fun render(frame: TranslationFrame) {
                     rendered += frame
@@ -154,4 +138,14 @@ class DiveDeepEngineTest {
         assertEquals(emptyList(), frame.items)
         assertEquals(listOf(0), rendered.map { it.items.size })
     }
+
+    private fun translateItems(request: TranslationRequest) =
+        request.items.map { node ->
+            TranslationItem(
+                nodeId = node.id,
+                sourceText = node.text,
+                translatedText = "translated:${node.text}",
+                bounds = node.bounds,
+            )
+        }
 }

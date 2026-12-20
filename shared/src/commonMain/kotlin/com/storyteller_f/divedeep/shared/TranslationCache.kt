@@ -101,10 +101,9 @@ class RoomTranslationCache(
 class CachingTranslationService(
     private val delegate: TranslationService,
     private val cache: TranslationCache,
-    private val cacheEnabled: () -> Boolean = { true },
 ) : TranslationService {
     override suspend fun translate(request: TranslationRequest): List<TranslationItem> {
-        if (!cacheEnabled() || request.items.isEmpty()) {
+        if (request.items.isEmpty()) {
             return delegate.translate(request)
         }
 

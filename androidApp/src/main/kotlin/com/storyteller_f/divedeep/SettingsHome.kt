@@ -65,9 +65,7 @@ internal fun SettingsHome(
                     icon = R.drawable.ic_storage,
                     title = "翻译服务",
                     subtitle = if (config.backend == TranslationBackend.LocalLlmdIpc) "本机 llmd" else "HTTP / HTTPS API",
-                    description = if (config.useMockTranslation) {
-                        "当前使用模拟翻译，仅用于调试。"
-                    } else if (config.backend == TranslationBackend.LocalLlmdIpc) {
+                    description = if (config.backend == TranslationBackend.LocalLlmdIpc) {
                         "通过本机 llmd 处理翻译，点击配置服务与授权。"
                     } else {
                         "使用兼容的 API 服务，点击管理连接与模型。"

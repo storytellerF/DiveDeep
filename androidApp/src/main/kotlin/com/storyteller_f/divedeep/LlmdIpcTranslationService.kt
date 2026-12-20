@@ -7,7 +7,6 @@ import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.RemoteException
 import android.util.Log
-import com.storyteller_f.divedeep.shared.MockTranslationService
 import com.storyteller_f.divedeep.shared.TranslationItem
 import com.storyteller_f.divedeep.shared.TranslationRequest
 import com.storyteller_f.divedeep.shared.TranslationService
@@ -31,7 +30,6 @@ class LlmdIpcTranslationService(
     private val configProvider: () -> TranslationConfig,
 ) : TranslationService {
     private val appContext = context.applicationContext
-    private val mockTranslationService = MockTranslationService()
     private val bindingScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val bindingMutex = Mutex()
     private var service: ILlmdService? = null
@@ -76,10 +74,6 @@ class LlmdIpcTranslationService(
         if (request.items.isEmpty()) return emptyList()
 
         val config = configProvider()
-        if (config.useMockTranslation) {
-            return mockTranslationService.translate(request)
-        }
-
         val payload = OpenAiTranslationProtocol.buildChatCompletionPayload(config, request)
         val responseBody = requestChatCompletion(config.llmdTarget, payload.toString())
         val content = OpenAiTranslationProtocol.extractContent(responseBody)

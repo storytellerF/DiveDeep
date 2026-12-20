@@ -28,7 +28,6 @@ object DiveDeepState {
     private val apiBaseUrlKey = stringPreferencesKey("api_base_url")
     private val modelKey = stringPreferencesKey("model")
     private val apiKeyKey = stringPreferencesKey("api_key")
-    private val useMockTranslationKey = booleanPreferencesKey("use_mock_translation")
 
     fun settingsFlow(context: Context): Flow<DiveDeepSettings> =
         context.applicationContext.diveDeepDataStore.data
@@ -99,7 +98,6 @@ object DiveDeepState {
             preferences[apiBaseUrlKey] = config.apiBaseUrl.ifBlank { DEFAULT_API_BASE_URL }
             preferences[modelKey] = config.model.ifBlank { DEFAULT_MODEL }
             preferences[apiKeyKey] = config.apiKey
-            preferences[useMockTranslationKey] = config.useMockTranslation
         }
     }
 
@@ -113,7 +111,6 @@ object DiveDeepState {
                 apiBaseUrl = this[apiBaseUrlKey]?.takeIf { it.isNotBlank() } ?: DEFAULT_API_BASE_URL,
                 model = this[modelKey]?.takeIf { it.isNotBlank() } ?: DEFAULT_MODEL,
                 apiKey = this[apiKeyKey].orEmpty(),
-                useMockTranslation = this[useMockTranslationKey] ?: false,
             ),
         )
 
@@ -150,5 +147,4 @@ data class TranslationConfig(
     val apiBaseUrl: String = DiveDeepState.DEFAULT_API_BASE_URL,
     val model: String = DiveDeepState.DEFAULT_MODEL,
     val apiKey: String = "",
-    val useMockTranslation: Boolean = false,
 )
