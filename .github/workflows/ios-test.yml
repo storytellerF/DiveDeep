@@ -1,17 +1,11 @@
 name: iOS Test
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
-    paths:
-      - 'shared/**'
-      - '**/*.gradle.kts'
-      - 'gradle/**'
-      - 'gradle.properties'
-      - 'gradlew'
-      - 'settings.gradle.kts'
-      - '.github/workflows/ios-test.yml'
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,6 +24,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
       - name: Run shared tests on the iOS simulator
         run: ./gradlew :shared:iosSimulatorArm64Test --warning-mode all --no-daemon

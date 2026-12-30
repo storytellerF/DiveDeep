@@ -141,7 +141,7 @@ python scripts/android_e2e.py --device "$DEVICE" --recover /private/directory/ru
 
 ### iOS 模拟器
 
-**iOS Test** workflow（`.github/workflows/ios-test.yml`）在相关 pull request 和手动触发时，于 Apple Silicon `macos-15` runner 运行 `:shared:iosSimulatorArm64Test`，在 iOS 模拟器执行共享 common 测试并上传结果，不测试 SwiftUI 应用。
+**iOS Test** workflow（`.github/workflows/ios-test.yml`）在面向 `main` 的 PR、推送到 `main` 和手动触发时，于 Apple Silicon `macos-15` runner 运行 `:shared:iosSimulatorArm64Test`，在 iOS 模拟器执行共享 common 测试并上传结果，不测试 SwiftUI 应用。
 
 本地运行相同检查需要 Apple Silicon Mac，已选定 Xcode、接受许可证并安装 iOS 模拟器运行时：
 

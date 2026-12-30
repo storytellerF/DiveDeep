@@ -2,21 +2,8 @@ name: Android Test
 
 on:
   pull_request:
-    branches: [ "main" ]
-    paths:
-      - 'androidApp/**'
-      - 'apps/android-test-fixture/**'
-      - 'shared/**'
-      - 'test/e2e/**'
-      - 'scripts/android-e2e.sh'
-      - 'scripts/android_e2e.py'
-      - 'scripts/e2e_*.py'
-      - '**/*.gradle.kts'
-      - 'config/detekt/**'
-      - 'gradle/libs.versions.toml'
-      - 'gradle/wrapper/**'
-      - 'settings.gradle.kts'
-      - '.github/workflows/test.yml'
+    branches: [main]
+  workflow_call:
 
 jobs:
   e2e-orchestration:
@@ -45,6 +32,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.event_name != 'push' || github.ref != 'refs/heads/main' }}
 
       - name: Run tests
         run: ./gradlew detekt :shared:jvmTest :shared:testAndroidHostTest :androidApp:assembleDebug :androidApp:assembleAlpha :androidApp:assembleDebugAndroidTest :androidTestFixture:assembleDebug --no-daemon
